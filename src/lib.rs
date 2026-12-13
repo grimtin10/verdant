@@ -248,20 +248,24 @@ impl RendererContext {
                 .find(|f| !f.is_srgb())
                 .unwrap_or(surface_capabilities.formats[0]);
 
-            let (device, queue) = adapter.request_device(&DeviceDescriptor::default()).await?;
+            let features = adapter.features();
+            let required_features = if features.contains(wgpu::Features::BGRA8UNORM_STORAGE) {
+                wgpu::Features::BGRA8UNORM_STORAGE
+            } else {
+                wgpu::Features::empty()
+            };
 
-            // TODO: find a way to config this, since this DRASTICALLY reduces memory usage
-            // let limits = wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits());
-            // let (device, queue) = adapter.request_device(
-            //     &DeviceDescriptor {
-            //         label: Some("verdant device"),
-            //         required_features: wgpu::Features::empty(),
-            //         required_limits: limits,
-            //         memory_hints: wgpu::MemoryHints::MemoryUsage,
-            //         experimental_features: wgpu::ExperimentalFeatures::disabled(),
-            //         trace: wgpu::Trace::Off,
-            //     },
-            // ).await?;
+            let limits = wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits());
+            let (device, queue) = adapter
+                .request_device(&DeviceDescriptor {
+                    label: Some("verdant device"),
+                    required_features,
+                    required_limits: limits,
+                    memory_hints: wgpu::MemoryHints::MemoryUsage,
+                    experimental_features: wgpu::ExperimentalFeatures::disabled(),
+                    trace: wgpu::Trace::Off,
+                })
+                .await?;
 
             let projection_group_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
                 label: Some("projection layout"),
